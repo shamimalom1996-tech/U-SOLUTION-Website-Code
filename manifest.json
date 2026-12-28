@@ -1,0 +1,19 @@
+{
+  "name": "U SOLUTION",
+  "short_name": "U SOLUTION",
+  "description": "সেবা, শিক্ষা, স্বাস্থ্য, প্রশিক্ষণ, কাজ ও কমিউনিটির সমন্বিত ডিজিটাল উদ্যোগ।",
+  "lang": "bn",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3faf6",
+  "theme_color": "#087f68",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
