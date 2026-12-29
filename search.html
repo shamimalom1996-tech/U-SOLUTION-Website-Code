@@ -89,11 +89,36 @@ async function searchOwnData(query){
 }
 async function searchWeb(query){
  const params=new URLSearchParams({q:query,page:'1'});
- const data=await fetchJson('https://puri.li/api/search?'+params.toString(),15000);
- return (Array.isArray(data.results)?data.results:[]).map(item=>({
-  title:item.title,description:item.description,url:item.url,
-  source:item.displayUrl||item.source||'বাইরের ওয়েব'
- }));
+ const data=await fetchJson('https://puri.li/api/search?'+params.toString(),18000);
+ return {
+  results:(Array.isArray(data.results)?data.results:[]).map(item=>({
+   title:item.title,description:item.description,url:item.url,
+   source:item.displayUrl||item.source||'বাইরের ওয়েব'
+  })),
+  total:Number(data.total)||0,
+  timeMs:data.timeMs||'',
+  correction:data.correction||null
+ };
+}
+async function searchInfoCard(query){
+ const params=new URLSearchParams({q:query});
+ return await fetchJson('https://puri.li/api/infocard?'+params.toString(),10000);
+}
+function showInfoCard(data){
+ const oldCard=document.getElementById('instantAnswerCard');
+ if(oldCard)oldCard.remove();
+ if(!data||!data.instantAnswer||!data.instantAnswer.answer)return;
+ const card=document.createElement('article');
+ card.id='instantAnswerCard';card.className='item';
+ const label=document.createElement('strong');label.textContent='U SOLUTION দ্রুত তথ্য';
+ const title=document.createElement('h3');title.textContent=data.title||'সংক্ষিপ্ত উত্তর';
+ const answer=document.createElement('p');answer.textContent=data.instantAnswer.answer;
+ card.append(label,title,answer);
+ if(data.sourceUrl){
+  const a=document.createElement('a');a.href=data.sourceUrl;a.target='_blank';
+  a.rel='noopener noreferrer';a.textContent='তথ্যের উৎস দেখুন';card.append(a);
+ }
+ webSection.insertBefore(card,webResults);
 }
 async function searchWikipedia(query,language){
  const params=new URLSearchParams({action:'query',list:'search',srsearch:query,
@@ -113,19 +138,30 @@ async function runSearch(){
  const requestId=++latestSearch;
  localBox.replaceChildren();webResults.replaceChildren();webLinks.replaceChildren();
  webLinks.hidden=true;webSection.hidden=false;
+ const oldCard=document.getElementById('instantAnswerCard');if(oldCard)oldCard.remove();
  if(!query){statusBox.textContent='অনুগ্রহ করে সার্চের ঘরে কিছু লিখুন।';webSection.hidden=true;return;}
  searchBtn.disabled=true;searchBtn.textContent='খোঁজা হচ্ছে…';
- statusBox.textContent='U SOLUTION-এর নিজস্ব তথ্য ও বাইরের ওয়েবসাইটে খোঁজা হচ্ছে…';
+ statusBox.textContent='U SOLUTION-এর নিজস্ব তথ্যভান্ডার ও বাইরের ওয়েব ইনডেক্সে একসঙ্গে খোঁজা হচ্ছে…';
  try{
-  const own=await searchOwnData(query);
+  const ownPromise=searchOwnData(query);
+  const webPromise=searchWeb(query);
+  const infoPromise=searchInfoCard(query);
+  const ownResult=await ownPromise;
   if(requestId!==latestSearch)return;
-  own.forEach(item=>addResult(localBox,item.title,item.description,item.url,'U SOLUTION'));
-  const primary=await Promise.allSettled([searchWeb(query)]);
+  ownResult.forEach(item=>addResult(localBox,item.title,item.description,item.url,'U SOLUTION'));
+  const [webOutcome,infoOutcome]=await Promise.allSettled([webPromise,infoPromise]);
   if(requestId!==latestSearch)return;
   let results=[];
-  if(primary[0].status==='fulfilled')results=primary[0].value;
+  let total=0;
+  let correction=null;
+  if(webOutcome.status==='fulfilled'){
+   results=webOutcome.value.results||[];
+   total=webOutcome.value.total||0;
+   correction=webOutcome.value.correction;
+  }
+  if(infoOutcome.status==='fulfilled')showInfoCard(infoOutcome.value);
   if(!results.length){
-   statusBox.textContent='প্রধান ওয়েব সার্চে ফলাফল কম পাওয়া গেছে; বিকল্প উৎস খোঁজা হচ্ছে…';
+   statusBox.textContent='প্রধান ওয়েব ইনডেক্সে ফলাফল কম পাওয়া গেছে; বিকল্প উৎস খোঁজা হচ্ছে…';
    const fallback=await Promise.allSettled([searchWikipedia(query,'bn'),searchWikipedia(query,'en')]);
    if(requestId!==latestSearch)return;
    fallback.forEach(item=>{if(item.status==='fulfilled')results.push(...item.value);});
@@ -134,19 +170,28 @@ async function runSearch(){
   results=results.filter(item=>{
    const key=item.url||item.title;
    if(!key||seen.has(key))return false;
-   seen.add(key);return true;
+   seen.add(key);
+   try{return item.url&&['http:','https:'].includes(new URL(item.url).protocol);}catch(e){return false;}
   }).slice(0,10);
   results.forEach(item=>addResult(webResults,item.title,item.description,item.url,item.source));
+  const countText=results.length+'টি ফলাফল';
   if(results.length){
-   statusBox.textContent='সার্চ সম্পন্ন: বাইরের ওয়েব থেকে '+results.length+'টি ফলাফল পাওয়া গেছে।';
-   if(own.length)statusBox.textContent+=' নিজস্ব তথ্যভান্ডারেও '+own.length+'টি ফলাফল আছে।';
+   statusBox.textContent='সার্চ সম্পন্ন: U SOLUTION পেজেই '+countText+' দেখানো হচ্ছে।';
+   if(total)statusBox.textContent+=' ইনডেক্সে আনুমানিক '+total+'টি মিল আছে।';
+   if(ownResult.length)statusBox.textContent+=' নিজস্ব তথ্যভান্ডারেও '+ownResult.length+'টি ফলাফল আছে।';
+   if(correction&&correction.showing)statusBox.textContent+=' সংশোধিত অনুসন্ধান: '+correction.showing;
   }else{
-   statusBox.textContent='এই অনুসন্ধানে এখন ফলাফল পাওয়া যায়নি। বিকল্প সার্চ ব্যবহার করতে পারেন।';
+   statusBox.textContent='এই অনুসন্ধানে এখন কোনো ফলাফল পাওয়া যায়নি। নিচের বিকল্প সার্চ লিংকগুলো ব্যবহার করতে পারেন।';
    showFallbackLinks(query);
+  }
+  if(!ownResult.length){
+   const ownHint=document.createElement('p');ownHint.className='hint';
+   ownHint.textContent='U SOLUTION-এর নিজস্ব তথ্যভান্ডার এখনো খালি; তাই এখানে বাইরের উৎসের ফলাফল দেখানো হচ্ছে।';
+   localBox.append(ownHint);
   }
  }catch(error){
   if(requestId===latestSearch){
-   statusBox.textContent='বাইরের সার্চ সাময়িকভাবে কাজ করছে না। আবার চেষ্টা করুন অথবা বিকল্প সার্চ ব্যবহার করুন।';
+   statusBox.textContent='বাইরের সার্চ সার্ভার সাময়িকভাবে সাড়া দিচ্ছে না। আবার চেষ্টা করুন; বিকল্প সার্চ লিংকও দেওয়া হলো।';
    showFallbackLinks(query);
   }
  }finally{
