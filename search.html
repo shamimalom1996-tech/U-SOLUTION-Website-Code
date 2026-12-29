@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#087f68"><meta name="description" content="U SOLUTION-এ নিজের তথ্যভান্ডার ও বাইরের উৎসে সেবা, শিক্ষা, স্বাস্থ্য, চাকরি ও প্রয়োজনীয় তথ্য খুঁজুন।">
+<title>সার্চ ও তথ্যভান্ডার — U SOLUTION</title>
+<style>
+:root{--g:#087f68;--b:#1769aa;--ink:#18332e;--muted:#60736e;--bg:#f3faf6}*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Noto Sans Bengali",sans-serif;background:var(--bg);color:var(--ink);line-height:1.65}.wrap{width:min(900px,92%);margin:auto}header{background:white;border-bottom:1px solid #e3eee8}.nav{min-height:65px;display:flex;align-items:center;justify-content:space-between;gap:15px}.brand{font-size:1.35rem;font-weight:900;color:var(--g);text-decoration:none}.brand span{color:var(--b)}.back{color:var(--g);text-decoration:none;font-weight:700}.hero{text-align:center;padding:45px 0 25px}.hero h1{color:#075746;font-size:clamp(2rem,5vw,3rem);margin:8px 0}.hero p{color:var(--muted);margin:0}.searchbox{background:#fff;border:1px solid #dcebe3;border-radius:16px;padding:20px;box-shadow:0 12px 35px #173d2c0d}.searchrow{display:flex;gap:10px}.searchrow input{flex:1;min-width:0;padding:14px;border:1px solid #cbded5;border-radius:10px;font:inherit}.searchrow button{border:0;border-radius:10px;padding:0 22px;background:var(--g);color:#fff;font:inherit;font-weight:750;cursor:pointer}.searchrow input:focus-visible,.searchrow button:focus-visible,a:focus-visible{outline:3px solid #f2bd3e;outline-offset:3px}.hint{font-size:.9rem;color:var(--muted);margin:9px 0 0}.sources{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-top:18px}.source{background:#fff;border:1px solid #e2eee8;border-radius:13px;padding:18px}.source h2{font-size:1.08rem;color:#075746;margin:0 0 5px}.source p{font-size:.92rem;color:var(--muted);margin:0}.status{margin:18px 0 8px;font-weight:700;color:var(--g)}.results{display:grid;gap:10px}.item{background:white;border:1px solid #e2eee8;border-radius:11px;padding:14px}.item h3{margin:0 0 4px;font-size:1rem}.item p{margin:0;color:var(--muted);font-size:.92rem}.item a{color:var(--b);font-weight:700}.web-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:13px}.web-links a{display:inline-block;padding:10px 13px;border:1px solid #cbded5;border-radius:9px;background:#fff;color:var(--g);text-decoration:none;font-weight:700}.note{margin:22px 0;background:#fff7df;border-left:4px solid #ffc94a;border-radius:8px;padding:14px;color:#655321;font-size:.92rem}footer{text-align:center;color:var(--muted);padding:22px;font-size:.9rem}@media(max-width:560px){.searchrow{flex-direction:column}.searchrow button{padding:12px}.sources{grid-template-columns:1fr}.nav{padding:10px 0}}
+</style>
+</head>
+<body>
+<header><div class="wrap nav"><a class="brand" href="./">U <span>SOLUTION</span></a><a class="back" href="./">← মূল পেজে ফিরুন</a></div></header>
+<main class="wrap">
+<section class="hero"><h1>সার্চ ও তথ্যভান্ডার</h1><p>এক জায়গায় খুঁজুন—U SOLUTION-এর তথ্য এবং বাইরের ওয়েব উৎস।</p></section>
+<section class="searchbox" aria-label="সার্চ">
+<div class="searchrow"><input id="query" type="search" placeholder="আপনার প্রয়োজন লিখুন—যেমন চাকরি, হাসপাতাল, প্রশিক্ষণ..." aria-label="আপনার প্রয়োজন লিখুন"><button id="searchBtn" type="button">খুঁজুন</button></div>
+<p class="hint">সাধারণ সার্চ করতে লগইন লাগবে না।</p>
+</section>
+<div class="sources">
+<section class="source"><h2>১. U SOLUTION-এর নিজস্ব তথ্য</h2><p>আমাদের নিজস্ব তথ্যভান্ডারে থাকা প্রকাশিত সেবা ও তথ্য এখানে দেখানো হবে।</p></section>
+<section class="source"><h2>২. বাইরের ইন্টারনেট উৎস</h2><p>আপনার অনুসন্ধান অনুযায়ী বাইরের সার্চ উৎসে যাওয়ার লিংক দেখানো হবে।</p></section>
+</div>
+<div id="status" class="status" aria-live="polite">সার্চ শুরু করতে উপরের ঘরে লিখুন।</div>
+<div id="localResults" class="results"></div>
+<section id="webSection" hidden><h2>বাইরের উৎসে খুঁজুন</h2><p class="hint">নিচের লিংকগুলোতে একই অনুসন্ধান পাঠানো হবে। ফলাফল সংশ্লিষ্ট সার্চ সাইটে খুলবে।</p><div class="web-links" id="webLinks"></div></section>
+<div class="note"><strong>বর্তমান পর্যায়ের সীমাবদ্ধতা:</strong> নিজস্ব তথ্যভান্ডারে এখনো কোনো সেবা/প্রতিষ্ঠানের তথ্য জমা নেই। বাইরের উৎসের ফলাফল এই প্রাথমিক সংস্করণে সরাসরি U SOLUTION-এর পাতায় আমদানি হয় না; মূল সার্চ সাইটে খোলে। সরাসরি ফলাফল একত্রে দেখাতে পরবর্তী ধাপে নিরাপদ সার্ভার, ডেটাবেস ও সার্চ API সংযোগ করতে হবে।</div>
+</main>
+<footer>U SOLUTION · Your Needs, Our Solutions</footer>
+<script>
+const input=document.getElementById('query'),statusBox=document.getElementById('status'),localBox=document.getElementById('localResults'),webSection=document.getElementById('webSection'),webLinks=document.getElementById('webLinks');
+let ownData=[];
+fetch('./data/services.json').then(r=>{if(!r.ok)throw new Error('data unavailable');return r.json()}).then(d=>{ownData=Array.isArray(d)?d:[]}).catch(()=>{ownData=[]});
+function runSearch(){const q=input.value.trim();localBox.replaceChildren();webLinks.replaceChildren();if(!q){statusBox.textContent='অনুগ্রহ করে কী খুঁজছেন তা লিখুন।';webSection.hidden=true;return}
+const terms=q.toLocaleLowerCase('bn');const matches=ownData.filter(x=>[x.title,x.description,x.category,x.keywords].join(' ').toLocaleLowerCase('bn').includes(terms));
+statusBox.textContent=matches.length?'নিজস্ব তথ্যভান্ডারে '+matches.length+'টি ফলাফল পাওয়া গেছে।':'নিজস্ব তথ্যভান্ডারে এখনো এই অনুসন্ধানের কোনো তথ্য নেই।';
+matches.forEach(x=>{const card=document.createElement('article');card.className='item';const h=document.createElement('h3');h.textContent=x.title||'তথ্য';const p=document.createElement('p');p.textContent=x.description||'';card.append(h,p);if(x.url){const a=document.createElement('a');a.href=x.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='মূল তথ্য দেখুন';card.append(a)}localBox.append(card)});
+const providers=[['Google','https://www.google.com/search?q='],['Bing','https://www.bing.com/search?q='],['DuckDuckGo','https://duckduckgo.com/?q=']];
+providers.forEach(([name,url])=>{const a=document.createElement('a');a.href=url+encodeURIComponent(q);a.target='_blank';a.rel='noopener noreferrer';a.textContent=name+'-এ খুঁজুন';webLinks.append(a)});webSection.hidden=false;
+}
+document.getElementById('searchBtn').addEventListener('click',runSearch);input.addEventListener('keydown',e=>{if(e.key==='Enter')runSearch()});
+</script>
+</body></html>
