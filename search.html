@@ -28,15 +28,18 @@
 <footer>U SOLUTION · Your Needs, Our Solutions</footer>
 <script>
 const input=document.getElementById('query'),statusBox=document.getElementById('status'),localBox=document.getElementById('localResults'),webSection=document.getElementById('webSection'),webLinks=document.getElementById('webLinks');
-let ownData=[];
-fetch('./data/services.json').then(r=>{if(!r.ok)throw new Error('data unavailable');return r.json()}).then(d=>{ownData=Array.isArray(d)?d:[]}).catch(()=>{ownData=[]});
+let ownData=[];let dataReady=false;let dataError=false;
+fetch('./data/services.json').then(r=>{if(!r.ok)throw new Error('data unavailable');return r.json()}).then(d=>{if(!Array.isArray(d))throw new Error('invalid data format');ownData=d;dataReady=true}).catch(()=>{dataError=true;dataReady=true});
+function normalize(s){return String(s??'').toLocaleLowerCase('bn').normalize('NFKC').replace(/[।,;:!?()[\]{}"'’“”]/g,' ').replace(/\s+/g,' ').trim()}
 function runSearch(){const q=input.value.trim();localBox.replaceChildren();webLinks.replaceChildren();if(!q){statusBox.textContent='অনুগ্রহ করে কী খুঁজছেন তা লিখুন।';webSection.hidden=true;return}
-const terms=q.toLocaleLowerCase('bn');const matches=ownData.filter(x=>[x.title,x.description,x.category,x.keywords].join(' ').toLocaleLowerCase('bn').includes(terms));
-statusBox.textContent=matches.length?'নিজস্ব তথ্যভান্ডারে '+matches.length+'টি ফলাফল পাওয়া গেছে।':'নিজস্ব তথ্যভান্ডারে এখনো এই অনুসন্ধানের কোনো তথ্য নেই।';
+if(!dataReady){statusBox.textContent='নিজস্ব তথ্যভান্ডার লোড হচ্ছে—একটু অপেক্ষা করে আবার খুঁজুন।';return}
+const terms=normalize(q).split(' ').filter(Boolean);const matches=ownData.filter(x=>{const hay=normalize([x.title,x.description,x.category,Array.isArray(x.keywords)?x.keywords.join(' '):x.keywords].join(' '));return terms.every(t=>hay.includes(t))});
+statusBox.textContent=dataError?'নিজস্ব তথ্যভান্ডার এখন লোড করা যাচ্ছে না। বাইরের উৎসে খুঁজতে পারেন.':matches.length?'নিজস্ব তথ্যভান্ডারে '+matches.length+'টি ফলাফল পাওয়া গেছে।':'নিজস্ব তথ্যভান্ডারে এখনো এই অনুসন্ধানের কোনো তথ্য নেই।';
 matches.forEach(x=>{const card=document.createElement('article');card.className='item';const h=document.createElement('h3');h.textContent=x.title||'তথ্য';const p=document.createElement('p');p.textContent=x.description||'';card.append(h,p);if(x.url){const a=document.createElement('a');a.href=x.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='মূল তথ্য দেখুন';card.append(a)}localBox.append(card)});
 const providers=[['Google','https://www.google.com/search?q='],['Bing','https://www.bing.com/search?q='],['DuckDuckGo','https://duckduckgo.com/?q=']];
 providers.forEach(([name,url])=>{const a=document.createElement('a');a.href=url+encodeURIComponent(q);a.target='_blank';a.rel='noopener noreferrer';a.textContent=name+'-এ খুঁজুন';webLinks.append(a)});webSection.hidden=false;
 }
 document.getElementById('searchBtn').addEventListener('click',runSearch);input.addEventListener('keydown',e=>{if(e.key==='Enter')runSearch()});
+const initialQuery=new URLSearchParams(location.search).get('q');if(initialQuery){input.value=initialQuery;runSearch()}
 </script>
 </body></html>
