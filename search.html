@@ -64,6 +64,20 @@ topics.slice(0,6).forEach(item=>addResult(webResults,item.Text,'DuckDuckGo-এ�
 if(topics.length)externalShown=true;
 }catch(ddgError){tavilyMessage += (tavilyMessage?' · ':'')+String(ddgError.message||ddgError);}
 }
+if(!externalShown){
+try{
+const wikiUrl='https://bn.wikipedia.org/w/api.php?action=query&list=search&srsearch='+encodeURIComponent(q)+'&format=json&origin=*&srlimit=6';
+const wikiResponse=await fetch(wikiUrl);
+if(!wikiResponse.ok)throw new Error('Wikipedia HTTP '+wikiResponse.status);
+const wikiData=await wikiResponse.json();if(thisSearch!==searchNumber)return;
+const wikiItems=wikiData&&wikiData.query&&Array.isArray(wikiData.query.search)?wikiData.query.search:[];
+wikiItems.forEach(item=>{
+const snippet=String(item.snippet||'').replace(/<[^>]*>/g,' ').replace(/&quot;/g,'"').replace(/&#039;/g,"'").replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>');
+addResult(webResults,item.title,snippet,'https://bn.wikipedia.org/wiki/'+encodeURIComponent(String(item.title||'').replace(/ /g,'_')),'উইকিপিডিয়া');
+});
+if(wikiItems.length)externalShown=true;
+}catch(wikiError){tavilyMessage += (tavilyMessage?' · ':'')+String(wikiError.message||wikiError);}
+}
 if(thisSearch!==searchNumber)return;
 if(externalShown){webLinks.hidden=true;statusBox.textContent=(matches.length?'নিজস্ব তথ্যভান্ডারে '+matches.length+'টি ফলাফল। ':'নিজস্ব তথ্যভান্ডারে কোনো ফলাফল নেই। ')+'বাইরের উৎসের তথ্য U SOLUTION-এর পাতায় দেখানো হয়েছে।';}
 else{webLinks.hidden=false;statusBox.textContent='স্বয়ংক্রিয় বাইরের সার্চ থেকে এই প্রশ্নের ফলাফল পাওয়া যায়নি। '+(tavilyMessage?'সংযোগের তথ্য: '+tavilyMessage+'। ':'')+'নিচের সার্চ লিংকগুলো বিকল্প হিসেবে আছে।';}
