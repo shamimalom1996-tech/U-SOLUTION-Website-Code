@@ -33,93 +33,118 @@ const localBox=document.getElementById('localResults');
 const webSection=document.getElementById('webSection');
 const webLinks=document.getElementById('webLinks');
 const webResults=document.getElementById('webResults');
+const searchBtn=document.getElementById('searchBtn');
 let ownData=[];
-let searchNumber=0;
-const dataPromise=fetch('./data/services.json')
-  .then(r=>{if(!r.ok)throw new Error('নিজস্ব তথ্যভান্ডার পাওয়া যায়নি');return r.json()})
-  .then(d=>{if(!Array.isArray(d))throw new Error('তথ্যভান্ডারের ফরম্যাট সঠিক নয়');ownData=d})
-  .catch(()=>{ownData=[]});
-function normalize(s){
- return String(s??'').toLocaleLowerCase('bn').normalize('NFKC')
-  .replace(/[।,;:!?()[\]{}"'’“”]/g,' ').replace(/\s+/g,' ').trim();
+let latestSearch=0;
+
+function normalize(value){
+ return String(value ?? '').toLowerCase().normalize('NFKC')
+  .replace(/[।,;:!?()\[\]{}"'’“”]/g,' ')
+  .replace(/\s+/g,' ').trim();
 }
 function addResult(container,title,description,url,source){
  const card=document.createElement('article');card.className='item';
- const h=document.createElement('h3');h.textContent=title||'ওয়েব ফলাফল';
- const p=document.createElement('p');p.textContent=description||'';
+ const h=document.createElement('h3');h.textContent=title || 'ওয়েব ফলাফল';
+ const p=document.createElement('p');p.textContent=description || '';
  card.append(h,p);
  if(url){
   const a=document.createElement('a');a.href=url;a.target='_blank';
-  a.rel='noopener noreferrer';a.textContent=(source?source+' · ':'')+'মূল ওয়েবসাইটে দেখুন';
+  a.rel='noopener noreferrer';a.textContent=(source ? source+' · ' : '')+'মূল ওয়েবসাইটে দেখুন';
   card.append(a);
  }
  container.append(card);
 }
-async function wikiSearch(q,language){
- const endpoint='https://'+language+'.wikipedia.org/w/api.php?'+new URLSearchParams({
-  action:'query',list:'search',srsearch:q,format:'json',origin:'*',
-  srlimit:'5',utf8:'1'
- }).toString();
- const response=await fetch(endpoint,{headers:{'Accept':'application/json'}});
- if(!response.ok)throw new Error(language+' Wikipedia HTTP '+response.status);
- const data=await response.json();
- return (data.query&&data.query.search||[]).map(item=>({
-  title:item.title,
-  description:String(item.snippet||'').replace(/<[^>]*>/g,' ')
-   .replace(/&quot;/g,'"').replace(/&#039;/g,"'")
-   .replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>'),
-  url:'https://'+language+'.wikipedia.org/wiki/'+encodeURIComponent(item.title.replace(/ /g,'_')),
-  source:language==='bn'?'বাংলা উইকিপিডিয়া':'ইংরেজি উইকিপিডিয়া'
- }));
+async function loadOwnData(){
+ try{
+  const response=await fetch('./data/services.json',{cache:'no-store'});
+  if(!response.ok)throw new Error('HTTP '+response.status);
+  const data=await response.json();
+  ownData=Array.isArray(data)?data:[];
+ }catch(error){ownData=[];}
 }
-async function runSearch(){
- const q=input.value.trim();
- const thisSearch=++searchNumber;
- localBox.replaceChildren();webLinks.replaceChildren();webResults.replaceChildren();
- const answer=document.getElementById('webAnswer');
- answer.replaceChildren();answer.hidden=true;
- if(!q){statusBox.textContent='অনুগ্রহ করে কী খুঁজছেন তা লিখুন।';webSection.hidden=true;return;}
- webSection.hidden=false;webLinks.hidden=true;
- statusBox.textContent='U SOLUTION-এর তথ্যভান্ডার ও বাইরের উৎসে খোঁজা হচ্ছে…';
- await dataPromise;
- if(thisSearch!==searchNumber)return;
- const terms=normalize(q).split(' ').filter(Boolean);
- const matches=ownData.filter(x=>{
-  const hay=normalize([x.title,x.description,x.category,
-   Array.isArray(x.keywords)?x.keywords.join(' '):x.keywords].join(' '));
-  return terms.every(t=>hay.includes(t));
- });
- matches.forEach(x=>addResult(localBox,x.title,x.description,x.url,'নিজস্ব তথ্য'));
- statusBox.textContent=matches.length
-  ?'নিজস্ব তথ্যভান্ডারে '+matches.length+'টি ফলাফল পাওয়া গেছে। বাইরের উৎসও খোঁজা হচ্ছে…'
-  :'নিজস্ব তথ্যভান্ডারে এখনো এই অনুসন্ধানের তথ্য নেই। বাইরের উৎস খোঁজা হচ্ছে…';
- const settled=await Promise.allSettled([wikiSearch(q,'bn'),wikiSearch(q,'en')]);
- if(thisSearch!==searchNumber)return;
- let count=0;
- for(const result of settled){
-  if(result.status==='fulfilled'){
-   result.value.forEach(item=>{addResult(webResults,item.title,item.description,item.url,item.source);count++;});
-  }
- }
- if(count){
-  statusBox.textContent=(matches.length?'নিজস্ব তথ্যভান্ডারে '+matches.length+'টি এবং ':'নিজস্ব তথ্যভান্ডারে কোনো তথ্য নেই। ')+'বাইরের উৎস থেকে '+count+'টি ফলাফল U SOLUTION-এর এই পেজেই দেখানো হয়েছে।';
- }else{
-  statusBox.textContent='এই মুহূর্তে স্বয়ংক্রিয় বাইরের সার্চ উৎসে ফলাফল পাওয়া যায়নি। বিকল্প সার্চ লিংক দেওয়া হলো।';
-  const providers=[
-   ['Google','https://www.google.com/search?q='],
-   ['Bing','https://www.bing.com/search?q='],
-   ['DuckDuckGo','https://duckduckgo.com/?q=']
-  ];
-  providers.forEach(([name,url])=>{
-   const a=document.createElement('a');a.href=url+encodeURIComponent(q);
+async function wikiSearch(query,language){
+ const controller=new AbortController();
+ const timeout=setTimeout(()=>controller.abort(),9000);
+ try{
+  const params=new URLSearchParams({
+   action:'query',list:'search',srsearch:query,format:'json',
+   origin:'*',srlimit:'5',utf8:'1'
+  });
+  const response=await fetch('https://'+language+'.wikipedia.org/w/api.php?'+params.toString(),
+   {signal:controller.signal,headers:{'Accept':'application/json'}});
+  if(!response.ok)throw new Error('HTTP '+response.status);
+  const data=await response.json();
+  return (data.query?.search || []).map(item=>({
+   title:item.title,
+   description:String(item.snippet || '').replace(/<[^>]*>/g,' ')
+    .replace(/&quot;/g,'"').replace(/&#039;/g,"'")
+    .replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>'),
+   url:'https://'+language+'.wikipedia.org/wiki/'+encodeURIComponent(item.title.replace(/ /g,'_')),
+   source:language==='bn'?'বাংলা উইকিপিডিয়া':'ইংরেজি উইকিপিডিয়া'
+  }));
+ }finally{clearTimeout(timeout);}
+}
+function showFallbackLinks(query){
+ webLinks.replaceChildren();
+ [['Google','https://www.google.com/search?q='],
+  ['Bing','https://www.bing.com/search?q='],
+  ['DuckDuckGo','https://duckduckgo.com/?q=']].forEach(([name,url])=>{
+   const a=document.createElement('a');a.href=url+encodeURIComponent(query);
    a.target='_blank';a.rel='noopener noreferrer';
    a.textContent=name+'-এ সার্চ করুন';webLinks.append(a);
   });
-  webLinks.hidden=false;
+ webLinks.hidden=false;
+}
+async function runSearch(){
+ const query=input.value.trim();
+ const requestId=++latestSearch;
+ localBox.replaceChildren();webResults.replaceChildren();webLinks.replaceChildren();
+ webLinks.hidden=true;webSection.hidden=false;
+ if(!query){statusBox.textContent='অনুগ্রহ করে সার্চের ঘরে কিছু লিখুন।';webSection.hidden=true;return;}
+ searchBtn.disabled=true;searchBtn.textContent='খোঁজা হচ্ছে…';
+ statusBox.textContent='তথ্য খোঁজা হচ্ছে…';
+ try{
+  await loadOwnData();
+  if(requestId!==latestSearch)return;
+  const words=normalize(query).split(' ').filter(Boolean);
+  const localMatches=ownData.filter(item=>{
+   const haystack=normalize([item.title,item.description,item.category,
+    Array.isArray(item.keywords)?item.keywords.join(' '):item.keywords].join(' '));
+   return words.every(word=>haystack.includes(word));
+  });
+  localMatches.forEach(item=>addResult(localBox,item.title,item.description,item.url,'নিজস্ব তথ্য'));
+  statusBox.textContent='নিজস্ব তথ্যভান্ডার পরীক্ষা হয়েছে। বাইরের উৎসে খোঁজা হচ্ছে…';
+
+  const results=await Promise.allSettled([wikiSearch(query,'bn'),wikiSearch(query,'en')]);
+  if(requestId!==latestSearch)return;
+  let total=0;
+  results.forEach(result=>{
+   if(result.status==='fulfilled'){
+    result.value.forEach(item=>{addResult(webResults,item.title,item.description,item.url,item.source);total++;});
+   }
+  });
+  if(total){
+   statusBox.textContent='সার্চ সম্পন্ন: বাইরের উৎস থেকে '+total+'টি ফলাফল পাওয়া গেছে।';
+  }else{
+   statusBox.textContent='এই মুহূর্তে বাইরের উৎস থেকে ফলাফল পাওয়া যায়নি। নিচের বিকল্প সার্চ ব্যবহার করুন।';
+   showFallbackLinks(query);
+  }
+  if(localMatches.length){
+   statusBox.textContent+=' নিজস্ব তথ্যভান্ডারেও '+localMatches.length+'টি ফলাফল আছে।';
+  }
+ }catch(error){
+  if(requestId===latestSearch){
+   statusBox.textContent='সার্চে সাময়িক সমস্যা হয়েছে। আবার চেষ্টা করুন অথবা নিচের বিকল্প সার্চ ব্যবহার করুন।';
+   showFallbackLinks(query);
+  }
+ }finally{
+  if(requestId===latestSearch){
+   searchBtn.disabled=false;searchBtn.textContent='খুঁজুন';
+  }
  }
 }
-document.getElementById('searchBtn').addEventListener('click',runSearch);
-input.addEventListener('keydown',e=>{if(e.key==='Enter')runSearch();});
+searchBtn.addEventListener('click',runSearch);
+input.addEventListener('keydown',event=>{if(event.key==='Enter')runSearch();});
 const initialQuery=new URLSearchParams(location.search).get('q');
 if(initialQuery){input.value=initialQuery;runSearch();}
 </script>
