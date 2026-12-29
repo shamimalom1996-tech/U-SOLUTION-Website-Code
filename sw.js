@@ -1,4 +1,4 @@
-const CACHE_NAME = "u-solution-v4";
+const CACHE_NAME = "u-solution-v5";
 const APP_FILES = ["./", "./index.html", "./search.html", "./data/services.json", "./manifest.json", "./icon.svg"];
 
 self.addEventListener("install", event => {
