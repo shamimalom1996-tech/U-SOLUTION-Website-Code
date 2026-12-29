@@ -22,22 +22,32 @@
 </div>
 <div id="status" class="status" aria-live="polite">সার্চ শুরু করতে উপরের ঘরে লিখুন।</div>
 <div id="localResults" class="results"></div>
-<section id="webSection" hidden><h2>বাইরের উৎসে খুঁজুন</h2><p class="hint">নিচের লিংকগুলোতে একই অনুসন্ধান পাঠানো হবে। ফলাফল সংশ্লিষ্ট সার্চ সাইটে খুলবে।</p><div class="web-links" id="webLinks"></div></section>
-<div class="note"><strong>বর্তমান পর্যায়ের সীমাবদ্ধতা:</strong> নিজস্ব তথ্যভান্ডারে এখনো কোনো সেবা/প্রতিষ্ঠানের তথ্য জমা নেই। বাইরের উৎসের ফলাফল এই প্রাথমিক সংস্করণে সরাসরি U SOLUTION-এর পাতায় আমদানি হয় না; মূল সার্চ সাইটে খোলে। সরাসরি ফলাফল একত্রে দেখাতে পরবর্তী ধাপে নিরাপদ সার্ভার, ডেটাবেস ও সার্চ API সংযোগ করতে হবে।</div>
+<section id="webSection" hidden><h2>বাইরের ইন্টারনেটের ফলাফল</h2><p class="hint">ফলাফলের শিরোনাম, সংক্ষিপ্ত বিবরণ ও মূল ওয়েবসাইটের লিংক এখানে দেখানো হবে।</p><div id="webResults" class="results"></div><div class="web-links" id="webLinks"></div></section>
+<div class="note"><strong>তথ্য যাচাই:</strong> বাইরের ওয়েবসাইটের তথ্য সংশ্লিষ্ট উৎসের। প্রকাশের আগে তথ্যের তারিখ, নির্ভরযোগ্যতা ও মূল লিংক যাচাই করুন।</div>
 </main>
 <footer>U SOLUTION · Your Needs, Our Solutions</footer>
 <script>
-const input=document.getElementById('query'),statusBox=document.getElementById('status'),localBox=document.getElementById('localResults'),webSection=document.getElementById('webSection'),webLinks=document.getElementById('webLinks');
-let ownData=[];let dataReady=false;let dataError=false;
+const input=document.getElementById('query'),statusBox=document.getElementById('status'),localBox=document.getElementById('localResults'),webSection=document.getElementById('webSection'),webLinks=document.getElementById('webLinks'),webResults=document.getElementById('webResults');
+let ownData=[];let dataReady=false;let dataError=false;let searchNumber=0;
 fetch('./data/services.json').then(r=>{if(!r.ok)throw new Error('data unavailable');return r.json()}).then(d=>{if(!Array.isArray(d))throw new Error('invalid data format');ownData=d;dataReady=true}).catch(()=>{dataError=true;dataReady=true});
 function normalize(s){return String(s??'').toLocaleLowerCase('bn').normalize('NFKC').replace(/[।,;:!?()[\]{}"'’“”]/g,' ').replace(/\s+/g,' ').trim()}
-function runSearch(){const q=input.value.trim();localBox.replaceChildren();webLinks.replaceChildren();if(!q){statusBox.textContent='অনুগ্রহ করে কী খুঁজছেন তা লিখুন।';webSection.hidden=true;return}
-if(!dataReady){statusBox.textContent='নিজস্ব তথ্যভান্ডার লোড হচ্ছে—একটু অপেক্ষা করে আবার খুঁজুন।';return}
+function addResult(container,title,description,url,source){const card=document.createElement('article');card.className='item';const h=document.createElement('h3');h.textContent=title||'ওয়েব ফলাফল';const p=document.createElement('p');p.textContent=description||'';card.append(h,p);if(url){const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=(source?source+' · ':'')+'মূল ওয়েবসাইটে দেখুন';card.append(a)}container.append(card)}
+async function runSearch(){const q=input.value.trim();localBox.replaceChildren();webLinks.replaceChildren();webResults.replaceChildren();if(!q){statusBox.textContent='অনুগ্রহ করে কী খুঁজছেন তা লিখুন।';webSection.hidden=true;return}
+const thisSearch=++searchNumber;
+if(!dataReady){statusBox.textContent='নিজস্ব তথ্যভান্ডার লোড হচ্ছে…';return}
 const terms=normalize(q).split(' ').filter(Boolean);const matches=ownData.filter(x=>{const hay=normalize([x.title,x.description,x.category,Array.isArray(x.keywords)?x.keywords.join(' '):x.keywords].join(' '));return terms.every(t=>hay.includes(t))});
-statusBox.textContent=dataError?'নিজস্ব তথ্যভান্ডার এখন লোড করা যাচ্ছে না। বাইরের উৎসে খুঁজতে পারেন.':matches.length?'নিজস্ব তথ্যভান্ডারে '+matches.length+'টি ফলাফল পাওয়া গেছে।':'নিজস্ব তথ্যভান্ডারে এখনো এই অনুসন্ধানের কোনো তথ্য নেই।';
-matches.forEach(x=>{const card=document.createElement('article');card.className='item';const h=document.createElement('h3');h.textContent=x.title||'তথ্য';const p=document.createElement('p');p.textContent=x.description||'';card.append(h,p);if(x.url){const a=document.createElement('a');a.href=x.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='মূল তথ্য দেখুন';card.append(a)}localBox.append(card)});
+statusBox.textContent=dataError?'নিজস্ব তথ্যভান্ডার লোড করা যায়নি। বাইরের উৎস খোঁজা হচ্ছে…':matches.length?'নিজস্ব তথ্যভান্ডারে '+matches.length+'টি ফলাফল পাওয়া গেছে। বাইরের উৎসও খোঁজা হচ্ছে…':'নিজস্ব তথ্যভান্ডারে এই অনুসন্ধানের তথ্য নেই। বাইরের উৎস খোঁজা হচ্ছে…';
+matches.forEach(x=>addResult(localBox,x.title,x.description,x.url,'নিজস্ব তথ্য'));
+webSection.hidden=false;
 const providers=[['Google','https://www.google.com/search?q='],['Bing','https://www.bing.com/search?q='],['DuckDuckGo','https://duckduckgo.com/?q=']];
-providers.forEach(([name,url])=>{const a=document.createElement('a');a.href=url+encodeURIComponent(q);a.target='_blank';a.rel='noopener noreferrer';a.textContent=name+'-এ খুঁজুন';webLinks.append(a)});webSection.hidden=false;
+providers.forEach(([name,url])=>{const a=document.createElement('a');a.href=url+encodeURIComponent(q);a.target='_blank';a.rel='noopener noreferrer';a.textContent=name+'-এ আরও দেখুন';webLinks.append(a)});
+try{const response=await fetch('https://api.tavily.com/search',{method:'POST',headers:{'Content-Type':'application/json','X-Tavily-Access-Mode':'keyless'},body:JSON.stringify({query:q,max_results:6,search_depth:'basic',include_answer:false})});
+if(!response.ok)throw new Error('External search unavailable ('+response.status+')');
+const data=await response.json();if(thisSearch!==searchNumber)return;
+const results=Array.isArray(data.results)?data.results:[];
+results.forEach(x=>addResult(webResults,x.title,x.content,x.url,'বাইরের উৎস'));
+statusBox.textContent=(matches.length?'নিজস্ব তথ্যভান্ডারে '+matches.length+'টি ফলাফল। ':'নিজস্ব তথ্যভান্ডারে কোনো ফলাফল নেই। ')+(results.length?'বাইরের ওয়েব থেকে '+results.length+'টি ফলাফল পাওয়া গেছে।':'বাইরের উৎসে কোনো ফলাফল পাওয়া যায়নি।');
+}catch(error){if(thisSearch!==searchNumber)return;statusBox.textContent='বাইরের ফলাফল সরাসরি দেখানো যায়নি। নিচের সার্চ লিংকগুলো ব্যবহার করুন।';}
 }
 document.getElementById('searchBtn').addEventListener('click',runSearch);input.addEventListener('keydown',e=>{if(e.key==='Enter')runSearch()});
 const initialQuery=new URLSearchParams(location.search).get('q');if(initialQuery){input.value=initialQuery;runSearch()}
