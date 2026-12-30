@@ -47,14 +47,34 @@ function addResult(container,title,description,url,source){
  const p=document.createElement('p');p.textContent=description||'এই ফলাফলের জন্য অতিরিক্ত বিবরণ পাওয়া যায়নি।';
  card.append(h,p);
  const toggle=document.createElement('button');toggle.type='button';toggle.className='detail-toggle';
- toggle.textContent='U SOLUTION-এ বিস্তারিত দেখুন';
+ toggle.textContent='U SOLUTION-এর ভেতরে বিস্তারিত পড়ুন';
  const panel=document.createElement('div');panel.className='detail-panel';panel.hidden=true;
- const label=document.createElement('strong');label.textContent='U SOLUTION-এ পাওয়া সারাংশ';
- const detail=document.createElement('p');detail.textContent=description||'সার্চ উৎস কোনো সংক্ষিপ্ত বিবরণ দেয়নি।';
+ const label=document.createElement('strong');label.textContent='U SOLUTION-এ সংরক্ষিত ওয়েব তথ্য';
+ const detail=document.createElement('p');detail.textContent='বিস্তারিত তথ্য লোড করতে বোতামে চাপ দিন।';
  panel.append(label,detail);
- if(source){const src=document.createElement('p');src.textContent='তথ্যের উৎস: '+source;panel.append(src);}
- if(url){const sourceLink=document.createElement('a');sourceLink.href=url;sourceLink.target='_blank';sourceLink.rel='noopener noreferrer';sourceLink.textContent='মূল ওয়েবসাইটে সম্পূর্ণ তথ্য দেখুন';panel.append(sourceLink);}
- toggle.addEventListener('click',()=>{panel.hidden=!panel.hidden;toggle.textContent=panel.hidden?'U SOLUTION-এ বিস্তারিত দেখুন':'বিস্তারিত বন্ধ করুন';});
+ if(source){const src=document.createElement('p');src.textContent='সার্চ উৎস: '+source;panel.append(src);}
+ const contentBox=document.createElement('div');contentBox.className='detail-content';
+ contentBox.style.whiteSpace='pre-wrap';contentBox.style.overflowWrap='anywhere';contentBox.style.marginTop='10px';
+ panel.append(contentBox);
+ if(url){
+  const readButton=document.createElement('button');readButton.type='button';readButton.className='detail-toggle';
+  readButton.textContent='এই পেজের পূর্ণ সংরক্ষিত লেখা আনুন';
+  readButton.addEventListener('click',async()=>{
+   readButton.disabled=true;readButton.textContent='তথ্য আনা হচ্ছে…';contentBox.textContent='';
+   try{
+    const data=await fetchJson('https://puri.li/api/context?url='+encodeURIComponent(url),15000);
+    const textContent=typeof data.content==='string'?data.content:
+     (Array.isArray(data.passages)?data.passages.map(x=>typeof x==='string'?x:(x.text||'')).filter(Boolean).join('\n\n'):'');
+    if(textContent){contentBox.textContent=textContent;}
+    else{contentBox.textContent='এই পেজের পূর্ণ লেখা সার্চ ইনডেক্সে পাওয়া যায়নি। নিচের মূল উৎসের লিংক ব্যবহার করতে পারেন.';}
+    if(data.coverage){const coverage=document.createElement('p');coverage.textContent='তথ্য কভারেজ: '+data.coverage;contentBox.append(coverage);}
+   }catch(error){contentBox.textContent='এই মুহূর্তে বিস্তারিত তথ্য আনা যায়নি। আবার চেষ্টা করুন অথবা মূল উৎস দেখুন।';}
+   finally{readButton.disabled=false;readButton.textContent='আবার বিস্তারিত আনুন';}
+  });
+  panel.append(readButton);
+  const sourceLink=document.createElement('a');sourceLink.href=url;sourceLink.target='_blank';sourceLink.rel='noopener noreferrer';sourceLink.textContent='মূল ওয়েবসাইটে যান';sourceLink.style.display='block';sourceLink.style.marginTop='10px';panel.append(sourceLink);
+ }
+ toggle.addEventListener('click',()=>{panel.hidden=!panel.hidden;toggle.textContent=panel.hidden?'U SOLUTION-এর ভেতরে বিস্তারিত পড়ুন':'বিস্তারিত বন্ধ করুন';});
  card.append(toggle,panel);
  container.append(card);
 }
