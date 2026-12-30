@@ -105,6 +105,12 @@ create policy "Admins can update profiles"
   with check ((select public.is_admin()));
 
 -- Users may update only their own ordinary profile fields; role is not granted.
+drop policy if exists "Users can update own profile fields" on public.profiles;
+create policy "Users can update own profile fields"
+  on public.profiles for update to authenticated
+  using (id = (select auth.uid()))
+  with check (id = (select auth.uid()));
+
 revoke update on public.profiles from authenticated;
 grant update (full_name, phone) on public.profiles to authenticated;
 
