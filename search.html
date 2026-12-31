@@ -173,7 +173,7 @@ async function runSearch(){
   const infoPromise=searchInfoCard(query);
   const ownResult=await ownPromise;
   if(requestId!==latestSearch)return;
-  ownResult.forEach(item=>addResult(localBox,item.title,item.description,item.url,'U SOLUTION'));
+  ownResult.forEach(item=>addResult(localBox,item.title,(item.description||'')+' বর্তমান অবস্থা: '+(item.status||'তথ্য যাচাইাধীন')+'.',item.url,'U SOLUTION'));
   const [webOutcome,infoOutcome]=await Promise.allSettled([webPromise,infoPromise]);
   if(requestId!==latestSearch)return;
   let results=[];
