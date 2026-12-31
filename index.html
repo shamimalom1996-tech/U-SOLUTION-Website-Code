@@ -30,6 +30,6 @@
 <script>
 document.getElementById('year').textContent=new Date().getFullYear();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) { window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(err => console.warn('Offline support unavailable:', err))); }
-function filterCards(){const q=document.getElementById('q').value.trim().toLowerCase();let n=0;document.querySelectorAll('.card').forEach(c=>{const show=!q||c.innerText.toLowerCase().includes(q)||c.dataset.key.includes(q);c.hidden=!show;if(show)n++});document.getElementById('result').textContent=q?(n?n+'টি ক্ষেত্র পাওয়া গেছে।':'মিল পাওয়া যায়নি—অন্য শব্দ দিয়ে চেষ্টা করুন।'):''}
+function filterCards(){const q=document.getElementById('q').value.trim().toLowerCase();let n=0;document.querySelectorAll('.card').forEach(c=>{const haystack=(c.innerText+' '+(c.dataset.key||'')).toLowerCase();const show=!q||haystack.includes(q);c.hidden=!show;if(show)n++});document.getElementById('result').textContent=q?(n?n+'টি ক্ষেত্র পাওয়া গেছে।':'মিল পাওয়া যায়নি—অন্য শব্দ দিয়ে চেষ্টা করুন।'):''}
 document.getElementById('go').addEventListener('click',filterCards);document.getElementById('q').addEventListener('input',filterCards);document.getElementById('q').addEventListener('keydown',e=>{if(e.key==='Enter')filterCards()});document.getElementById('clear').addEventListener('click',()=>{document.getElementById('q').value='';filterCards();document.getElementById('q').focus()});
 </script></body></html>
