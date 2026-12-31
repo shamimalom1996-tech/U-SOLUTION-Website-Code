@@ -1,0 +1,26 @@
+name: Collect U SOLUTION source updates
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 */6 * * *"
+permissions:
+  contents: write
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Collect RSS and Atom entries for review
+        run: python scripts/collect_sources.py
+      - name: Save review queue
+        run: |
+          if ! git diff --quiet -- data/inbox.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/inbox.json
+            git commit -m "Collect source updates for admin review"
+            git push
+          fi
