@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#087f68">
+<meta name="description" content="U SOLUTION ব্যবস্থাপনা ড্যাশবোর্ডের প্রাথমিক নকশা।">
+<title>ড্যাশবোর্ড নকশা — U SOLUTION</title>
+<style>
+:root{--g:#087f68;--b:#1769aa;--ink:#18332e;--muted:#60736e;--bg:#f3faf6;--line:#dfebe5}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Noto Sans Bengali",sans-serif;background:var(--bg);color:var(--ink);line-height:1.65}
+.wrap{width:min(1050px,92%);margin:auto}header{background:white;border-bottom:1px solid var(--line)}
+.nav{min-height:64px;display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{font-size:1.3rem;font-weight:900;color:var(--g);text-decoration:none}.brand span{color:var(--b)}.back{color:var(--g);font-weight:700;text-decoration:none}
+main{padding:32px 0 48px}.intro h1{margin:0;color:#075746;font-size:clamp(1.8rem,4vw,2.5rem)}.intro p{color:var(--muted);max-width:760px}
+.warning{background:#fff7df;border-left:4px solid #e5b43c;border-radius:8px;padding:14px;margin:18px 0 22px}.warning strong{color:#765600}.warning p{margin:4px 0 0;color:#655321}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.panel{background:white;border:1px solid var(--line);border-radius:13px;padding:18px}.panel h2{font-size:1.1rem;color:#075746;margin:0 0 8px}.metric{font-size:2rem;font-weight:850;color:var(--b);line-height:1.2}.muted{font-size:.9rem;color:var(--muted);margin:6px 0 0}
+.links{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}.links a{display:inline-block;padding:10px 14px;border-radius:9px;background:var(--g);color:white;text-decoration:none;font-weight:700}.links a.secondary{background:white;color:var(--g);border:1px solid #b9d9ce}
+.tasks{display:grid;gap:10px;margin-top:14px}.task{display:flex;justify-content:space-between;gap:14px;align-items:center;background:white;border:1px solid var(--line);border-radius:10px;padding:13px 15px}.task span:last-child{font-size:.85rem;color:#765600;background:#fff5d7;border-radius:20px;padding:3px 9px;white-space:nowrap}
+footer{text-align:center;color:var(--muted);padding:20px;font-size:.9rem}
+@media(max-width:700px){.grid{grid-template-columns:1fr 1fr}.task{align-items:flex-start;flex-direction:column}}@media(max-width:460px){.grid{grid-template-columns:1fr}.nav{padding:10px 0}}
+</style>
+</head>
+<body>
+<header><div class="wrap nav"><a class="brand" href="./">U <span>SOLUTION</span></a><a class="back" href="project.html">← প্রকল্প পরিচিতি</a></div></header>
+<main class="wrap">
+<section class="intro"><h1>ব্যবস্থাপনা ড্যাশবোর্ড</h1><p>ভবিষ্যৎ পরিচালনা ব্যবস্থার প্রাথমিক নকশা—নিজস্ব তথ্য, ব্যবহারকারী, যাচাই ও প্রকাশের কাজ কীভাবে এক জায়গা থেকে পরিচালিত হতে পারে তার একটি ধারণা।</p></section>
+<section class="warning"><strong>নিরাপত্তা ও বর্তমান অবস্থা সম্পর্কে জরুরি নোট</strong><p>এটি শুধু প্রকাশ্য প্রোটোটাইপ; এখানে কোনো লগইন, প্রশাসনিক অনুমতি, ব্যক্তিগত তথ্য বা বাস্তব ডেটাবেস সংযোগ নেই। এটি এখনো কার্যকর অ্যাডমিন প্যানেল নয়। নিরাপদ authentication ও server-side permission তৈরি এবং পরীক্ষা না করা পর্যন্ত এখানে কোনো গোপন তথ্য বা পাসওয়ার্ড দেবেন না।</p></section>
+<section class="grid" aria-label="ড্যাশবোর্ডের ধারণাগত সারাংশ">
+<article class="panel"><h2>পরিকল্পিত বিভাগ</h2><div class="metric">৯</div><p class="muted">সেবা ও তথ্যের নয়টি ক্ষেত্র</p></article>
+<article class="panel"><h2>কেন্দ্রীয় ডেটাবেস</h2><div class="metric">প্রস্তুত</div><p class="muted">প্রাথমিক SQL কাঠামো তৈরি; Supabase-এ চালানো ও পরীক্ষা বাকি</p></article>
+<article class="panel"><h2>অ্যাডমিন অনুমতি</h2><div class="metric">চালু নয়</div><p class="muted">নিরাপদ লগইন ও অনুমতি যাচাই যুক্ত করা বাকি</p></article>
+</section>
+<section style="margin-top:26px"><h2 style="color:#075746;font-size:1.35rem">পরিচালনার সম্ভাব্য বিভাগ</h2><div class="tasks">
+<div class="task"><strong>তথ্য জমা ও তালিকা দেখা</strong><span>পরবর্তী ধাপ</span></div>
+<div class="task"><strong>তথ্য যাচাই ও প্রকাশের অনুমোদন</strong><span>পরবর্তী ধাপ</span></div>
+<div class="task"><strong>ব্যবহারকারী ও প্রোফাইল ব্যবস্থাপনা</strong><span>পরবর্তী ধাপ</span></div>
+<div class="task"><strong>বিভাগ ও সেবার তথ্য হালনাগাদ</strong><span>পরবর্তী ধাপ</span></div>
+<div class="task"><strong>অভিযোগ, সংশোধন ও কার্যক্রমের রেকর্ড</strong><span>পরবর্তী ধাপ</span></div>
+</div></section>
+<section class="panel" style="margin-top:22px"><h2>এখন যেসব কাজ ব্যবহার করা যাবে</h2><p class="muted">বর্তমান সার্চ পেজে বাইরের উৎস খোঁজা, এই ডিভাইসে নিজস্ব তথ্য সংরক্ষণ এবং JSON ব্যাকআপ/পুনরুদ্ধার সুবিধা আছে। ডিভাইসে রাখা তথ্য অন্য ব্যবহারকারীর কাছে স্বয়ংক্রিয়ভাবে যায় না।</p><div class="links"><a href="search.html">সার্চ ও তথ্যভান্ডার</a><a class="secondary" href="services.html">সেবাসমূহ</a><a class="secondary" href="project.html">প্রকল্পের অগ্রগতি</a></div></section>
+</main>
+<footer>U SOLUTION · নিরাপত্তা আগে, ধাপে ধাপে উন্নয়ন</footer>
+</body>
+</html>
