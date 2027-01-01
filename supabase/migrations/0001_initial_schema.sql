@@ -111,7 +111,9 @@ create policy "Users can update own profile fields"
   using (id = (select auth.uid()))
   with check (id = (select auth.uid()));
 
-revoke update on public.profiles from authenticated;
+-- Explicit table grants: do not rely on project-wide default privileges.
+revoke all on public.profiles from anon, authenticated;
+grant select on public.profiles to authenticated;
 grant update (full_name, phone) on public.profiles to authenticated;
 
 drop policy if exists "Categories are publicly readable" on public.service_categories;
@@ -140,6 +142,9 @@ create policy "Admins can delete services"
   on public.services for delete to authenticated
   using ((select public.is_admin()));
 
+-- Explicit grants paired with the RLS policies above.
+revoke all on public.service_categories from anon, authenticated;
+revoke all on public.services from anon, authenticated;
 grant select on public.service_categories to anon, authenticated;
 grant select on public.services to anon, authenticated;
 grant insert on public.services to authenticated;
