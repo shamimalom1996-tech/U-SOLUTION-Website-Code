@@ -7,7 +7,7 @@
 <style>
 :root{--g:#087f68;--b:#1769aa;--ink:#18332e;--muted:#60736e;--bg:#f3faf6}*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Noto Sans Bengali",sans-serif;background:var(--bg);color:var(--ink);line-height:1.65}.wrap{width:min(900px,92%);margin:auto}header{background:white;border-bottom:1px solid #e3eee8}.nav{min-height:65px;display:flex;align-items:center;justify-content:space-between;gap:15px}.brand{font-size:1.35rem;font-weight:900;color:var(--g);text-decoration:none}.brand span{color:var(--b)}.back{color:var(--g);text-decoration:none;font-weight:700}.hero{text-align:center;padding:45px 0 25px}.hero h1{color:#075746;font-size:clamp(2rem,5vw,3rem);margin:8px 0}.hero p{color:var(--muted);margin:0}.searchbox{background:#fff;border:1px solid #dcebe3;border-radius:16px;padding:20px;box-shadow:0 12px 35px #173d2c0d}.searchrow{display:flex;gap:10px}.searchrow input{flex:1;min-width:0;padding:14px;border:1px solid #cbded5;border-radius:10px;font:inherit}.searchrow button{border:0;border-radius:10px;padding:0 22px;background:var(--g);color:#fff;font:inherit;font-weight:750;cursor:pointer}.searchrow input:focus-visible,.searchrow button:focus-visible,a:focus-visible{outline:3px solid #f2bd3e;outline-offset:3px}.hint{font-size:.9rem;color:var(--muted);margin:9px 0 0}.sources{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-top:18px}.source{background:#fff;border:1px solid #e2eee8;border-radius:13px;padding:18px}.source h2{font-size:1.08rem;color:#075746;margin:0 0 5px}.source p{font-size:.92rem;color:var(--muted);margin:0}.status{margin:18px 0 8px;font-weight:700;color:var(--g)}.results{display:grid;gap:10px}.item{background:white;border:1px solid #e2eee8;border-radius:11px;padding:14px}.item h3{margin:0 0 4px;font-size:1rem}.item p{margin:0;color:var(--muted);font-size:.92rem}.item a{color:var(--b);font-weight:700}.detail-toggle{margin-top:10px;border:1px solid #cbded5;border-radius:8px;background:#f4faf6;color:var(--g);padding:8px 12px;font:inherit;font-weight:700;cursor:pointer}.detail-panel{margin-top:10px;padding:12px;background:#f3faf6;border-radius:9px;border-left:3px solid var(--g)}.detail-panel p{margin:5px 0 8px}.detail-panel a{overflow-wrap:anywhere}.web-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:13px}.web-links a{display:inline-block;padding:10px 13px;border:1px solid #cbded5;border-radius:9px;background:#fff;color:var(--g);text-decoration:none;font-weight:700}.note{margin:22px 0;background:#fff7df;border-left:4px solid #ffc94a;border-radius:8px;padding:14px;color:#655321;font-size:.92rem}footer{text-align:center;color:var(--muted);padding:22px;font-size:.9rem}@media(max-width:560px){.searchrow{flex-direction:column}.searchrow button{padding:12px}.sources{grid-template-columns:1fr}.nav{padding:10px 0}}
 </style>
-</head>
+<script src="./supabase-config.js"></script>\n</head>
 <body>
 <header><div class="wrap nav"><a class="brand" href="./">U <span>SOLUTION</span></a><a class="back" href="./">← মূল পেজে ফিরুন</a></div></header>
 <main class="wrap">
@@ -113,21 +113,41 @@ async function fetchJson(url,timeoutMs=12000){
  }finally{clearTimeout(timer);}
 }
 async function searchOwnData(query){
+ const words=normalize(query).split(' ').filter(Boolean);
+ const matches=items=>items.filter(item=>{
+  const text=normalize([item.title,item.description,item.category,
+   Array.isArray(item.keywords)?item.keywords.join(' '):item.keywords].join(' '));
+  return words.every(word=>text.includes(word));
+ });
+ let combined=[];
+ // Central Supabase database: enabled after the owner adds the public browser config.
+ const cfg=window.USOLUTION_SUPABASE_CONFIG;
+ if(cfg&&cfg.url&&cfg.publishableKey&&!cfg.url.includes('YOUR-PROJECT')){
+  try{
+   const endpoint=cfg.url.replace(/\/$/,'')+
+    '/rest/v1/services?select=title,description,keywords,source_url,status,service_categories(name_bn)&status=eq.published&limit=500';
+   const response=await fetch(endpoint,{headers:{apikey:cfg.publishableKey,Authorization:'Bearer '+cfg.publishableKey}});
+   if(response.ok){
+    const rows=await response.json();
+    combined.push(...rows.map(x=>({title:x.title,description:x.description,
+     category:x.service_categories?.name_bn||'',keywords:x.keywords||[],
+     url:x.source_url||'',status:'প্রকাশিত',sourceLabel:'U SOLUTION কেন্দ্রীয় তথ্যভান্ডার'})));
+   }
+  }catch(error){console.warn('Supabase directory unavailable:',error);}
+ }
  try{
   const response=await fetch('./data/services.json',{cache:'no-store'});
-  if(!response.ok)return [];
-  const data=await response.json();
-  if(!Array.isArray(data))return [];
-  let personal=[];
-  try{const saved=JSON.parse(localStorage.getItem('usolution_custom_entries')||'[]');if(Array.isArray(saved))personal=saved;}catch(e){}
-  const combined=[...personal.map(x=>({...x,sourceLabel:'এই ডিভাইসের তথ্য'})),...data];
-  const words=normalize(query).split(' ').filter(Boolean);
-  return combined.filter(item=>{
-   const text=normalize([item.title,item.description,item.category,
-    Array.isArray(item.keywords)?item.keywords.join(' '):item.keywords].join(' '));
-   return words.every(word=>text.includes(word));
-  });
- }catch(e){return [];}
+  if(response.ok){const data=await response.json();if(Array.isArray(data))combined.push(...data);}
+ }catch(error){}
+ try{
+  const saved=JSON.parse(localStorage.getItem('usolution_custom_entries')||'[]');
+  if(Array.isArray(saved))combined.push(...saved.map(x=>({...x,sourceLabel:'এই ডিভাইসের তথ্য'})));
+ }catch(error){}
+ const seen=new Set();
+ return matches(combined).filter(item=>{
+  const key=normalize(item.title)+'|'+normalize(item.description);
+  if(seen.has(key))return false;seen.add(key);return true;
+ });
 }
 async function searchWeb(query){
  const params=new URLSearchParams({q:query,page:'1'});
