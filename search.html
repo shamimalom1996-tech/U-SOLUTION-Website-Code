@@ -187,8 +187,9 @@ function showInfoCard(data){
  const title=document.createElement('h3');title.textContent=data.title||'সংক্ষিপ্ত উত্তর';
  const answer=document.createElement('p');answer.textContent=data.instantAnswer.answer;
  card.append(label,title,answer);
- if(data.sourceUrl){
-  const a=document.createElement('a');a.href=data.sourceUrl;a.target='_blank';
+ const sourceUrl=safeHttpUrl(data.sourceUrl);
+ if(sourceUrl){
+  const a=document.createElement('a');a.href=sourceUrl;a.target='_blank';
   a.rel='noopener noreferrer';a.textContent='তথ্যের উৎস দেখুন';card.append(a);
  }
  webSection.insertBefore(card,webResults);
