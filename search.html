@@ -20,6 +20,20 @@
 <section class="source"><h2>১. U SOLUTION-এর নিজস্ব তথ্য</h2><p>আমাদের নিজস্ব তথ্যভান্ডারে থাকা প্রকাশিত সেবা ও তথ্য এখানে দেখানো হবে।</p></section>
 <section class="source"><h2>২. বাইরের ইন্টারনেট উৎস</h2><p>আপনার অনুসন্ধান অনুযায়ী বাইরের সার্চ উৎসে যাওয়ার লিংক দেখানো হবে।</p></section>
 </div>
+<section class="searchbox" style="margin-top:18px" aria-label="নিজস্ব তথ্য যোগ">
+<h2 style="margin:0 0 8px;color:#075746;font-size:1.15rem">নিজস্ব তথ্য যোগ ও সংরক্ষণ</h2>
+<p class="hint">এখানে যোগ করা তথ্য আপাতত শুধু এই ব্রাউজার/ডিভাইসে থাকবে। অন্য সবার জন্য প্রকাশ করতে হলে পরে কেন্দ্রীয় ডেটাবেসে যুক্ত করতে হবে।</p>
+<div style="display:grid;gap:9px;margin-top:12px">
+<input id="entryTitle" type="text" placeholder="তথ্যের শিরোনাম" aria-label="তথ্যের শিরোনাম">
+<select id="entryCategory" aria-label="বিভাগ" style="padding:12px;border:1px solid #cbded5;border-radius:9px;font:inherit">
+<option value="সেবা">সেবা ও সহায়তা</option><option value="স্বাস্থ্য">স্বাস্থ্য</option><option value="শিক্ষা">শিক্ষা</option><option value="প্রশিক্ষণ">প্রশিক্ষণ ও দক্ষতা</option><option value="চাকরি">কাজ ও ক্যারিয়ার</option><option value="বাজার">মার্কেটপ্লেস</option><option value="কমিউনিটি">কমিউনিটি</option><option value="সমাধান">প্রয়োজন ও সমাধান</option><option value="ডিজিটাল">ডিজিটাল প্ল্যাটফর্ম</option>
+</select>
+<textarea id="entryDescription" rows="3" placeholder="তথ্যের বিবরণ লিখুন" aria-label="তথ্যের বিবরণ" style="padding:12px;border:1px solid #cbded5;border-radius:9px;font:inherit"></textarea>
+<input id="entryKeywords" type="text" placeholder="সার্চের শব্দ (কমা দিয়ে আলাদা করুন)" aria-label="সার্চের শব্দ">
+<div class="searchrow"><button id="saveEntry" type="button">এই ডিভাইসে সংরক্ষণ</button><button id="exportEntries" type="button" style="background:#1769aa">ব্যাকআপ ডাউনলোড</button></div>
+<label class="hint" for="importEntries">আগের ব্যাকআপ ফিরিয়ে আনুন (JSON ফাইল)</label><input id="importEntries" type="file" accept="application/json">
+<p id="entryStatus" class="hint" aria-live="polite">এখনো কোনো নতুন তথ্য যোগ করা হয়নি।</p>
+</div></section>
 <div id="status" class="status" aria-live="polite">সার্চ শুরু করতে উপরের ঘরে লিখুন।</div>
 <div id="localResults" class="results"></div>
 <section id="webSection" hidden><h2>বাইরের ইন্টারনেটের ফলাফল</h2><div id="webAnswer" class="item" hidden></div><p class="hint">ফলাফলের শিরোনাম, সংক্ষিপ্ত বিবরণ ও মূল ওয়েবসাইটের লিংক এখানে দেখানো হবে।</p><div id="webResults" class="results"></div><div class="web-links" id="webLinks"></div></section>
@@ -104,8 +118,11 @@ async function searchOwnData(query){
   if(!response.ok)return [];
   const data=await response.json();
   if(!Array.isArray(data))return [];
+  let personal=[];
+  try{const saved=JSON.parse(localStorage.getItem('usolution_custom_entries')||'[]');if(Array.isArray(saved))personal=saved;}catch(e){}
+  const combined=[...personal.map(x=>({...x,sourceLabel:'এই ডিভাইসের তথ্য'})),...data];
   const words=normalize(query).split(' ').filter(Boolean);
-  return data.filter(item=>{
+  return combined.filter(item=>{
    const text=normalize([item.title,item.description,item.category,
     Array.isArray(item.keywords)?item.keywords.join(' '):item.keywords].join(' '));
    return words.every(word=>text.includes(word));
@@ -173,7 +190,7 @@ async function runSearch(){
   const infoPromise=searchInfoCard(query);
   const ownResult=await ownPromise;
   if(requestId!==latestSearch)return;
-  ownResult.forEach(item=>addResult(localBox,item.title,(item.description||'')+' বর্তমান অবস্থা: '+(item.status||'তথ্য যাচাইাধীন')+'.',item.url,'U SOLUTION'));
+  ownResult.forEach(item=>addResult(localBox,item.title,(item.description||'')+' বর্তমান অবস্থা: '+(item.status||'তথ্য যাচাইাধীন')+'.',item.url,item.sourceLabel||'U SOLUTION'));
   const [webOutcome,infoOutcome]=await Promise.allSettled([webPromise,infoPromise]);
   if(requestId!==latestSearch)return;
   let results=[];
@@ -223,6 +240,35 @@ async function runSearch(){
   if(requestId===latestSearch){searchBtn.disabled=false;searchBtn.textContent='খুঁজুন';}
  }
 }
+const ENTRY_KEY='usolution_custom_entries';
+function readEntries(){try{const x=JSON.parse(localStorage.getItem(ENTRY_KEY)||'[]');return Array.isArray(x)?x:[];}catch(e){return [];}}
+function updateEntryStatus(msg){const el=document.getElementById('entryStatus');if(el)el.textContent=msg;}
+document.getElementById('saveEntry').addEventListener('click',()=>{
+ const title=document.getElementById('entryTitle').value.trim();
+ const description=document.getElementById('entryDescription').value.trim();
+ const category=document.getElementById('entryCategory').value;
+ const keywords=document.getElementById('entryKeywords').value.split(',').map(x=>x.trim()).filter(Boolean);
+ if(!title||!description){updateEntryStatus('শিরোনাম ও বিবরণ—দুটিই লিখুন।');return;}
+ const entries=readEntries();entries.unshift({id:'local-'+Date.now(),title,category,description,keywords,status:'নিজস্বভাবে যোগ করা'});
+ try{localStorage.setItem(ENTRY_KEY,JSON.stringify(entries));updateEntryStatus('তথ্য সংরক্ষিত হয়েছে। মোট নিজস্ব তথ্য: '+entries.length+'টি। এখন সার্চ করে পরীক্ষা করুন।');document.getElementById('entryTitle').value='';document.getElementById('entryDescription').value='';document.getElementById('entryKeywords').value='';}
+ catch(e){updateEntryStatus('সংরক্ষণ করা যায়নি—ব্রাউজারের জায়গা বা সেটিং পরীক্ষা করুন।');}
+});
+document.getElementById('exportEntries').addEventListener('click',()=>{
+ const data=JSON.stringify({product:'U SOLUTION',formatVersion:1,exportedAt:new Date().toISOString(),entries:readEntries()},null,2);
+ const blob=new Blob([data],{type:'application/json'});const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');a.href=url;a.download='u-solution-information-backup.json';a.click();URL.revokeObjectURL(url);
+ updateEntryStatus('ব্যাকআপ ফাইল ডাউনলোডের জন্য তৈরি হয়েছে। নিরাপদ স্থানে রাখুন।');
+});
+document.getElementById('importEntries').addEventListener('change',async(event)=>{
+ const file=event.target.files&&event.target.files[0];if(!file)return;
+ try{const parsed=JSON.parse(await file.text());const incoming=Array.isArray(parsed)?parsed:parsed.entries;
+ if(!Array.isArray(incoming))throw new Error('Invalid backup');
+ const clean=incoming.filter(x=>x&&typeof x.title==='string'&&typeof x.description==='string').map(x=>({...x,id:x.id||'import-'+Date.now()+'-'+Math.random().toString(36).slice(2)}));
+ const merged=[...clean,...readEntries()];localStorage.setItem(ENTRY_KEY,JSON.stringify(merged));
+ updateEntryStatus(clean.length+'টি তথ্য ব্যাকআপ থেকে ফিরিয়ে আনা হয়েছে। মোট '+merged.length+'টি।');
+ }catch(e){updateEntryStatus('ব্যাকআপ ফাইলটি সঠিক JSON নয় বা পড়া যায়নি।');}
+ event.target.value='';
+});
 searchBtn.addEventListener('click',runSearch);
 input.addEventListener('keydown',event=>{if(event.key==='Enter')runSearch();});
 const initialQuery=new URLSearchParams(location.search).get('q');
