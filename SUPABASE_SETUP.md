@@ -17,5 +17,13 @@ This repository now includes the first database migration:
 4. Do not share or place the `service_role` / secret key in website code or chat.
 5. Register the owner's account once. In Supabase SQL Editor, find that account's UUID in Authentication → Users, then run the commented admin-promotion statement at the bottom of the migration with that UUID.
 
-## Important
-The SQL schema is prepared, but it is not yet connected to the live website. Front-end integration and end-to-end tests require the project URL and publishable/anon key from the owner. No Supabase project or credentials are created by this repository commit.
+## Website connection (front-end code added)
+The search page now checks the central Supabase `services` table for published records before showing the local JSON/device records. To activate that connection:
+
+1. Run the migration above in the Supabase SQL Editor.
+2. In the repository root, copy `supabase-config.example.js` to a new file named `supabase-config.js`.
+3. In `supabase-config.js`, replace the placeholder with the project's **Publishable key** (or legacy **anon public** key). The project URL is already filled in.
+4. Commit the new `supabase-config.js` file. It is safe to publish only the publishable/anon key when the RLS policies in this migration are active. Never use a service_role/secret key.
+5. Wait for GitHub Pages to redeploy, then test a search for a published service.
+
+The website code is prepared for the central directory, but the database is not confirmed active until the migration is run and the browser config is added. User accounts, profile screens, and admin moderation UI are still separate future work.
