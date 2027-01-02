@@ -5,3 +5,4 @@ window.USOLUTION_SUPABASE_CONFIG = {
   url: "https://kfbitavwpjyvhthtmsrk.supabase.co",
   publishableKey: "PASTE_SUPABASE_PUBLISHABLE_OR_ANON_PUBLIC_KEY_HERE"
 };
+publishableKey: "PASTE_SUPABASE_PUBLISHABLE_OR_ANON_PUBLIC_KEY_HERE"
