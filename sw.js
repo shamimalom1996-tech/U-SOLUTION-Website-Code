@@ -1,9 +1,12 @@
 // U SOLUTION offline support for GitHub Pages.
-const CACHE_NAME = "u-solution-v7";
+const CACHE_NAME = "u-solution-v8";
 const APP_FILES = [
   "./",
   "./index.html",
   "./search.html",
+  "./services.html",
+  "./project.html",
+  "./dashboard.html",
   "./data/services.json",
   "./data/feeds.json",
   "./manifest.json",
